@@ -28,10 +28,16 @@ public class Merchant  extends BaseEscModel implements Serializable {
     private BusinessType businessType;
 
     @Column
+    private String countryCode;
+
+    @Column
     private String primaryMobileNumber;
 
     @Column
     private String secondaryMobileNumber;
+
+    @Column
+    private String registrationNumber;
 
     @Column
     private Boolean isActive;

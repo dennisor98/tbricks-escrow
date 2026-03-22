@@ -1,11 +1,15 @@
 package tbricks.escrow.models;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
 
+@EqualsAndHashCode(callSuper = true)
+@Entity
+@Table(name="merchant_withdrawals")
+@Data
 public class MerchantWithdrawal extends BaseEscModel implements Serializable {
     @ManyToOne
     @JoinColumn(name = "merchant_id")
