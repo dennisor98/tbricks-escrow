@@ -32,6 +32,8 @@ public class WebSecurityConfig  {
                         "/swagger-config/**",
                         // Swagger resources like JS and CSS
                         "/webjars/**").permitAll()
+                .requestMatchers("/auth/get-otp","/auth/verify-otp").permitAll()
+                .requestMatchers("/merchant/register").permitAll()
                 .anyRequest().authenticated()
 
         );

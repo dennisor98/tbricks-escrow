@@ -5,16 +5,21 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 import tbricks.escrow.enums.BusinessType;
 
 import java.io.Serializable;
+import java.util.Collection;
 import java.util.Date;
+import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "merchants")
 @Data
-public class Merchant  extends BaseEscModel implements Serializable {
+public class Merchant  extends BaseEscModel implements UserDetails,Serializable {
     @Column()
     private String merchantKey;
 
@@ -45,4 +50,18 @@ public class Merchant  extends BaseEscModel implements Serializable {
     @Column
     private Date lastLogin;
 
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of();
+    }
+
+    @Override
+    public @Nullable String getPassword() {
+        return "";
+    }
+
+    @Override
+    public String getUsername() {
+        return "";
+    }
 }

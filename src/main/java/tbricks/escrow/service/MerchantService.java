@@ -1,19 +1,27 @@
 package tbricks.escrow.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import openmrkt.enclib.utility.UniqueKeyGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import tbricks.escrow.constants.ConfigConstants;
 import tbricks.escrow.constants.HttpMessageConstants;
+import tbricks.escrow.dto.RedisOtpValue;
 import tbricks.escrow.dto.req.CreateMerchantDto;
 import tbricks.escrow.dto.req.UpdateMerchantBankDetailDto;
+import tbricks.escrow.dto.req.VerifyOTPDto;
 import tbricks.escrow.dto.res.BankDetailResObject;
 import tbricks.escrow.dto.res.CreateMerchantResponse;
+import tbricks.escrow.dto.res.GetOtpResponse;
 import tbricks.escrow.dto.res.MerchantBankDetailsUpdateResponse;
 import tbricks.escrow.enums.AccountType;
 import tbricks.escrow.enums.BusinessType;
@@ -26,6 +34,7 @@ import tbricks.escrow.utility.AccountTypeConverter;
 import tbricks.escrow.utility.BusinessTypeConverter;
 import tbricks.escrow.utility.CustomJsonResponse;
 
+import java.time.Duration;
 import java.util.Optional;
 
 @Slf4j
@@ -37,7 +46,14 @@ public class MerchantService {
     private MerchantBankDetailRepository bankDetailRepository;
     @Autowired
     private MerchantWalletRepository walletRepository;
-  public ResponseEntity<CustomJsonResponse<CreateMerchantResponse>> registerMerchant(@Valid CreateMerchantDto req){
+    @Autowired
+    private RedisTemplate<String,String> redisTemplate;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private Gson gson;
+
+  public ResponseEntity<CustomJsonResponse<GetOtpResponse>> registerMerchant(@Valid CreateMerchantDto req) throws JsonProcessingException {
       String primaryMobileNumber = req.getPrimaryPhoneNumber();
       String countryCode =  req.getCountryCode();
       String secondaryMobileNumber =  req.getSecondaryPhoneNumber();
@@ -70,7 +86,49 @@ public class MerchantService {
       merchant.setSecondaryMobileNumber(secondaryMobileSubStr);
       merchant.setCountryCode(req.getCountryCode());
 
-      try{
+      String code =  UniqueKeyGenerator.generateOTP(4);
+      String hash = UniqueKeyGenerator.generateOTPHash();
+
+      RedisOtpValue value =  new RedisOtpValue();
+      value.setCode(code);
+      value.setMerchant(merchant);
+
+      String valueStr =  objectMapper.writeValueAsString(value);
+      try {
+          redisTemplate.opsForValue().set(ConfigConstants.REDIS_MERCHANT_VERIF_OTP_PREFIX+hash,valueStr, Duration.ofMinutes(10));
+          //call sms sender service here
+
+          GetOtpResponse response = new GetOtpResponse();
+          response.setHash(hash);
+
+          log.info("merchant onboarding request cached for verification {}",merchant);
+          return ResponseEntity.status(HttpStatus.OK)
+                  .body(CustomJsonResponse.success(HttpMessageConstants.OTP_SENT,response));
+      }catch (Exception e){
+          log.error("Failed to cache merchant data {} {}",merchant,e.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(CustomJsonResponse.error(HttpMessageConstants.SERVER_ERROR));
+      }
+
+
+  }
+
+  public ResponseEntity<CustomJsonResponse<CreateMerchantResponse>> verifyMerchantAccount(@Valid VerifyOTPDto req){
+      String otpStr = redisTemplate.opsForValue().get(ConfigConstants.REDIS_OTP_PREFIX+req.getHash());
+
+      if(otpStr == null){
+          return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                  .body(CustomJsonResponse.error(HttpMessageConstants.OTP_EXPIRED_OR_NOT_REQUESTED));
+      }
+      RedisOtpValue cacheValue  =  gson.fromJson(otpStr,RedisOtpValue.class);
+      String code =  cacheValue.getCode();
+      if(!code.equalsIgnoreCase(req.getCode())){
+          return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                  .body(CustomJsonResponse.error(HttpMessageConstants.INVALID_OTP_CODE));
+      }
+      Merchant merchant = cacheValue.getMerchant();
+            try{
+
          Merchant savedMerchant = merchantRepository.save(merchant);
          CreateMerchantResponse response =  new CreateMerchantResponse();
          response.setMerchantId(savedMerchant.getId());
