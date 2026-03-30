@@ -3,6 +3,7 @@ package tbricks.escrow.models;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import tbricks.escrow.enums.PaymentType;
 
 import java.io.Serializable;
 import java.util.Date;
@@ -23,6 +24,9 @@ public class PaymentOrder extends BaseEscModel implements Serializable {
     private String checkoutId;
 
     @Column
+    private String requestId;
+
+    @Column
     private String orderId;
 
     @Column
@@ -33,4 +37,7 @@ public class PaymentOrder extends BaseEscModel implements Serializable {
 
     @Column
     private Date completedAt;
+
+    @Column
+    private PaymentType paymentType;
 }

@@ -1,7 +1,9 @@
 package tbricks.escrow.utility;
 
 
+import lombok.Data;
 
+@Data
 public class CustomJsonResponse<T> {
     private String message;
     private T data;

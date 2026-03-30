@@ -30,10 +30,10 @@ public class SwaggerConfig {
 
     @Bean
     OpenAPI openApiInformation() throws Exception {
-        Server localServer = new Server().url("http://localhost:8080/customer")
+        Server localServer = new Server().url("http://localhost:8080/tbricks.esc-api")
                 .description("Localhost Server URL");
 
-        Server testServer = new Server().url("http://217.199.148.254:25001/vendor")
+        Server testServer = new Server().url("http://217.199.148.254:25001/tbricks.esc-api")
                 .description("Dev Server URL");
 
 //        Server prodServer = new Server().url(mainServerUrl)

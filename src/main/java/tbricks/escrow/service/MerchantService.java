@@ -61,11 +61,20 @@ public class MerchantService {
       String businessName =  req.getBusinessName();
       Integer businessType =  req.getBusinessType();
 
+
+
       if(primaryMobileNumber.length() < 9 || (secondaryMobileNumber !=null && secondaryMobileNumber.length() < 9)){
           return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                   .body(CustomJsonResponse.error(HttpMessageConstants.INVALID_PHONE_FORMAT));
       }
       String primaryNumberSubStr = primaryMobileNumber.substring(primaryMobileNumber.length() -9);
+
+      String otpStr =   redisTemplate.opsForValue().get(ConfigConstants.REDIS_MERCHANT_VERIF_OTP_PREFIX+primaryNumberSubStr);
+      if(otpStr != null){
+          return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                  .body(CustomJsonResponse.error(HttpMessageConstants.TOO_SOON_REQUEST));
+      }
+
       String secondaryMobileSubStr = secondaryMobileNumber !=null ? secondaryMobileNumber.substring(secondaryMobileNumber.length() - 9) : null;
       Optional<Merchant> merchantOptional = merchantRepository.findMerchantByPrimaryMobileNumberOrRegistrationNumberOrBusinessName(primaryNumberSubStr,registrationNumber,businessName);
 
@@ -84,7 +93,7 @@ public class MerchantService {
       merchant.setBusinessName(businessName);
       merchant.setPrimaryMobileNumber(primaryNumberSubStr);
       merchant.setSecondaryMobileNumber(secondaryMobileSubStr);
-      merchant.setCountryCode(req.getCountryCode());
+      merchant.setCountryCode(countryCode);
 
       String code =  UniqueKeyGenerator.generateOTP(4);
       String hash = UniqueKeyGenerator.generateOTPHash();
@@ -93,9 +102,11 @@ public class MerchantService {
       value.setCode(code);
       value.setMerchant(merchant);
 
+      log.info("code {}",code);
       String valueStr =  objectMapper.writeValueAsString(value);
       try {
           redisTemplate.opsForValue().set(ConfigConstants.REDIS_MERCHANT_VERIF_OTP_PREFIX+hash,valueStr, Duration.ofMinutes(10));
+          redisTemplate.opsForValue().set(ConfigConstants.REDIS_MERCHANT_VERIF_OTP_PREFIX+primaryNumberSubStr,primaryNumberSubStr,Duration.ofMinutes(2));
           //call sms sender service here
 
           GetOtpResponse response = new GetOtpResponse();
@@ -114,7 +125,7 @@ public class MerchantService {
   }
 
   public ResponseEntity<CustomJsonResponse<CreateMerchantResponse>> verifyMerchantAccount(@Valid VerifyOTPDto req){
-      String otpStr = redisTemplate.opsForValue().get(ConfigConstants.REDIS_OTP_PREFIX+req.getHash());
+      String otpStr = redisTemplate.opsForValue().get(ConfigConstants.REDIS_MERCHANT_VERIF_OTP_PREFIX+req.getHash());
 
       if(otpStr == null){
           return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

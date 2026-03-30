@@ -18,9 +18,11 @@ import tbricks.escrow.utility.CustomJsonResponse;
 
 @CustomController
 @RequestMapping("merchant")
+
 public class MerchantController {
     @Autowired
     private MerchantService merchantService;
+
     @PostMapping("/register")
     public ResponseEntity<CustomJsonResponse<GetOtpResponse>> registerMerchant(@Valid @RequestBody CreateMerchantDto req) throws JsonProcessingException {
         return merchantService.registerMerchant(req);

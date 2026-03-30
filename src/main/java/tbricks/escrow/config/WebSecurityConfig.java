@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.stereotype.Component;
+import tbricks.escrow.models.Merchant;
 import tbricks.escrow.models.User;
 import tbricks.jwtauth.config.GenericJwtAuthenticationFilter;
 import tbricks.jwtauth.config.JwtAuthAutoConfiguration;
@@ -22,7 +23,7 @@ import tbricks.jwtauth.config.JwtAuthAutoConfiguration;
 @Import(JwtAuthAutoConfiguration.class)
 public class WebSecurityConfig  {
     @Autowired
-    private GenericJwtAuthenticationFilter<User> jwtAuthenticationFilter;
+    private GenericJwtAuthenticationFilter<Merchant> jwtAuthenticationFilter;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -33,7 +34,8 @@ public class WebSecurityConfig  {
                         // Swagger resources like JS and CSS
                         "/webjars/**").permitAll()
                 .requestMatchers("/auth/get-otp","/auth/verify-otp").permitAll()
-                .requestMatchers("/merchant/register").permitAll()
+                .requestMatchers("/merchant/register","/merchant/verify-phone").permitAll()
+                .requestMatchers("/payment/init").permitAll()
                 .anyRequest().authenticated()
 
         );
